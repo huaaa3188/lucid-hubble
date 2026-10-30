@@ -118,8 +118,8 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
   <tr><td><span class="term-cmd-inline" data-cmd="fortune">fortune</span></td><td>Print a random geek quote</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="matrix">matrix</span></td><td>Run retro matrix digital rain animation</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="tags">tags</span></td><td>List all tags and associated articles</td></tr>
-  <tr><td><span class="term-cmd-inline" data-cmd="whoami">whoami / about</span></td><td>Print author info and system spec</td></tr>
-  <tr><td><span class="term-cmd-inline" data-cmd="tree">tree</span></td><td>Print directory tree of digital garden</td></tr>
+  <tr><td><span class="term-cmd-inline" data-cmd="whoami">whoami / about</span></td><td>Print author and site info</td></tr>
+  <tr><td><span class="term-cmd-inline" data-cmd="tree">tree</span></td><td>Print site directory tree</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="theme">theme</span></td><td>Toggle dark / light theme</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="history">history</span> / <span class="term-cmd-inline" data-cmd="history -c">history -c</span></td><td>View or clear command history</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="clear">clear</span> / <span class="term-cmd-inline" data-cmd="reset">reset</span></td><td>Clear screen (Ctrl+L) or reset terminal</td></tr>
@@ -196,13 +196,12 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
 
    <span class="term-accent">lucid@hubble</span>
    ------------
-   <span class="term-amber">OS</span>: Astro 7.1.3 (Static Node/Vite)
-   <span class="term-amber">Host</span>: GitHub Pages Edge CDN
-   <span class="term-amber">Kernel</span>: Content Layer 7.0 + Zod
-   <span class="term-amber">Uptime</span>: 100% (Decentralized Static)
-   <span class="term-amber">Shell</span>: Web Zsh Emulator (TS/Vanilla)
-   <span class="term-amber">Terminal</span>: Lucid Terminal Theme (GitHub Dark Blue)
-   <span class="term-amber">Memory</span>: 0 KB Server State (Pure Client Cache)
+   <span class="term-amber">Build</span>: Astro 7 (Static)
+   <span class="term-amber">Host</span>: GitHub Pages
+   <span class="term-amber">Content</span>: Markdown + Content Layer
+   <span class="term-amber">Shell</span>: Vanilla TypeScript
+   <span class="term-amber">Theme</span>: GitHub Dark (#0d1117)
+   <span class="term-amber">Posts</span>: ${posts.length}
 </pre>`;
         break;
 
@@ -255,12 +254,12 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
 <pre class="term-tree">
 .
 ├── src/content/blog/
-${posts.map((post, index) => `${index === posts.length - 1 ? '└──' : '├──'} ${escapeHtml(post.filename)}`).join('\n')}
-├── pages/
+${posts.map((post, index) => `│   ${index === posts.length - 1 ? '└──' : '├──'} ${escapeHtml(post.filename)}`).join('\n')}
+├── src/pages/
 │   ├── index.astro
 │   ├── about.astro
 │   └── post/[slug].astro
-└── site.config.ts
+└── src/scripts/
 </pre>`;
         break;
 
@@ -290,9 +289,8 @@ ${posts.map((post, index) => `${index === posts.length - 1 ? '└──' : '├�
       case 'man':
         output.innerHTML = `
 <div class="term-about">
-  <div><strong class="term-accent">Lucid</strong> — Server-side Engineer &amp; Infrastructure Enthusiast.</div>
-  <div class="term-about-description">Building minimal, durable, and decentralized digital artifacts.</div>
-  <div class="term-about-link-wrap"><a href="${escapeHtml(basePath)}/about/" class="term-about-link">[View Full Profile: ~/about -&gt;]</a></div>
+  <div><strong class="term-accent">Lucid</strong> — 后端开发，平时写服务端代码，顺手记点排障和工具笔记。</div>
+  <div class="term-about-link-wrap"><a href="${escapeHtml(basePath)}/about/" class="term-about-link">[~/about -&gt;]</a></div>
 </div>`;
         break;
 
