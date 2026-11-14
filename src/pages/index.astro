@@ -1,5 +1,5 @@
 ---
-// index.astro - 全功能交互式终端与极客主页
+// index.astro - 首屏直达文章流 + 可折叠交互终端主页
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import {
@@ -13,6 +13,16 @@ import {
 
 const sortedPosts = await getPosts();
 const postCount = sortedPosts.length;
+
+const tagCounts = new Map<string, number>();
+for (const post of sortedPosts) {
+  for (const tag of post.data.tags || []) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+const sortedTags = Array.from(tagCounts.entries()).sort(
+  (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN')
+);
 
 // 序列化文章数据给前端交互式 CLI 引擎使用（仅元信息与摘要，避免全文内联进首页）
 const terminalPostsData = sortedPosts.map((post) => {
@@ -32,39 +42,49 @@ const terminalPostsData = sortedPosts.map((post) => {
 ---
 
 <Layout title="Lucid Hubble">
-  <!-- Zero-flash inline script before paint -->
+  <!-- Zero-flash terminal drawer state before paint -->
   <script is:inline>
     (function() {
       try {
-        var mode = localStorage.getItem('terminal_view_mode');
-        if (mode === 'gui') {
-          document.documentElement.classList.add('mode-gui');
-        } else {
-          document.documentElement.classList.remove('mode-gui');
-        }
+        var open = localStorage.getItem('terminal_drawer_open') === 'true';
+        document.documentElement.classList.toggle('terminal-open', open);
       } catch(e) {}
     })();
   </script>
 
-  <!-- Mode Switcher -->
-  <div class="mode-toggle-bar">
-    <div class="mode-switch-group">
-      <button id="btn-mode-term" type="button" class="mode-btn is-active" aria-pressed="true">
-        &gt;_ TERMINAL
-      </button>
-      <button id="btn-mode-gui" type="button" class="mode-btn" aria-pressed="false">
-        ▦ CLASSIC
+  <!-- Console Dashboard Hero -->
+  <section class="console-hero">
+    <div class="console-bar">
+      <div class="console-dots" aria-hidden="true">
+        <span class="console-dot dot-red"></span>
+        <span class="console-dot dot-yellow"></span>
+        <span class="console-dot dot-green"></span>
+      </div>
+      <div class="console-title">lucid@hubble: ~ (zsh)</div>
+      <button
+        id="btn-toggle-terminal"
+        type="button"
+        class="console-toggle-btn"
+        aria-expanded="false"
+        aria-controls="terminal-wrapper"
+      >
+        &gt;_ TERMINAL [`]
       </button>
     </div>
-    <div class="terminal-hint">
-      Tip: Type <code>help</code> or <code>ls</code>
+    <div class="console-body">
+      <div class="console-prompt-line">
+        <span class="console-user">lucid</span><span class="console-host">@hubble</span>:<span class="console-path">~</span>$ <span class="console-cmd">cat ./README.md</span>
+      </div>
+      <p class="hero-statement">
+        平时写服务端代码，这里记一些排障过程、工具配置和日常随笔。
+      </p>
     </div>
-  </div>
+  </section>
 
-  <!-- Interactive Web Terminal Emulator -->
-  <section id="terminal-wrapper" class="terminal-window">
+  <!-- Collapsible Interactive Web Terminal Emulator -->
+  <section id="terminal-wrapper" class="terminal-window" aria-label="交互式终端控制台">
     <div class="terminal-header-bar">
-      <div class="console-dots">
+      <div class="console-dots" aria-hidden="true">
         <span class="console-dot dot-red"></span>
         <span class="console-dot dot-yellow"></span>
         <span class="console-dot dot-green"></span>
@@ -72,6 +92,9 @@ const terminalPostsData = sortedPosts.map((post) => {
       <div class="terminal-title">lucid@hubble: ~/writings (zsh)</div>
       <div class="terminal-actions">
         <span>[TAB: AUTOCOMPLETE]</span>
+        <button id="btn-close-terminal" type="button" class="terminal-close-btn" aria-label="收起终端">
+          [CLOSE]
+        </button>
       </div>
     </div>
 
@@ -80,7 +103,14 @@ const terminalPostsData = sortedPosts.map((post) => {
         <div class="welcome-logo">
           &gt; LUCID_HUBBLE INTERACTIVE TERMINAL v1.0.0 (x86_64-darwin)
         </div>
-        <div>Type <span class="term-cmd-inline" data-cmd="help">help</span> to view available commands, or <span class="term-cmd-inline" data-cmd="ls">ls</span> to list posts.</div>
+        <div class="terminal-quick-cmds">
+          Quick:
+          <button type="button" class="term-cmd-inline" data-cmd="help">help</button>
+          <button type="button" class="term-cmd-inline" data-cmd="ls">ls</button>
+          <button type="button" class="term-cmd-inline" data-cmd="tags">tags</button>
+          <button type="button" class="term-cmd-inline" data-cmd="neofetch">neofetch</button>
+          <button type="button" class="term-cmd-inline" data-cmd="matrix">matrix</button>
+        </div>
       </div>
 
       <div id="terminal-history" class="terminal-history"></div>
@@ -97,101 +127,121 @@ const terminalPostsData = sortedPosts.map((post) => {
           autocorrect="off"
           autocapitalize="off"
           spellcheck="false"
-          autofocus
+          aria-label="终端命令输入框"
         />
       </div>
     </div>
   </section>
 
-  <!-- Classic GUI Section (Toggleable & SEO preserved) -->
-  <div id="classic-gui-section">
-    <!-- Console Dashboard Hero -->
-    <section class="console-hero">
-      <div class="console-bar">
-        <div class="console-dots">
-          <span class="console-dot dot-red"></span>
-          <span class="console-dot dot-yellow"></span>
-          <span class="console-dot dot-green"></span>
+  <!-- Writings List (Always visible on first load) -->
+  <section id="blog" class="blog-section">
+    <div class="section-heading">
+      <h2 class="section-title">WRITINGS</h2>
+      <span id="posts-count" class="section-count">TOTAL: {postCount}</span>
+    </div>
+
+    {postCount > 0 && (
+      <div class="writings-toolbar">
+        <div class="tag-filter-bar" role="group" aria-label="按标签筛选文章">
+          <button
+            type="button"
+            class="filter-tag-btn is-active"
+            data-tag=""
+            aria-pressed="true"
+          >
+            ALL ({postCount})
+          </button>
+          {sortedTags.map(([tag, count]) => (
+            <button
+              type="button"
+              class="filter-tag-btn"
+              data-tag={tag}
+              aria-pressed="false"
+            >
+              #{tag} ({count})
+            </button>
+          ))}
         </div>
-        <div class="console-title">lucid@hubble: ~ (zsh)</div>
-        <div class="console-sys">[UTF-8]</div>
-      </div>
-      <div class="console-body">
-        <div class="console-prompt-line">
-          <span class="console-user">lucid</span><span class="console-host">@hubble</span>:<span class="console-path">~</span>$ <span class="console-cmd">cat ./README.md</span>
+
+        <div class="search-filter-wrap">
+          <input
+            id="post-search"
+            class="post-search-input"
+            type="search"
+            placeholder="过滤标题 / 标签..."
+            aria-label="按标题、摘要或标签筛选文章"
+            autocomplete="off"
+          />
         </div>
-        <p class="hero-statement">
-          平时写服务端代码，这里记一些排障过程、工具配置和日常随笔。
-        </p>
       </div>
-    </section>
+    )}
 
-    <!-- Writings List -->
-    <section id="blog" class="blog-section">
-      <div class="section-heading">
-        <h2 class="section-title">WRITINGS</h2>
-        <span class="section-count">TOTAL: {postCount}</span>
-      </div>
+    <div id="filter-bar" class="filter-bar hidden">
+      <span>&gt; FILTER_ACTIVE: <strong id="active-filter-summary"></strong></span>
+      <button id="clear-filter" type="button" class="clear-btn">[CLEAR_FILTER]</button>
+    </div>
 
-      <div id="filter-bar" class="filter-bar hidden">
-        <span>&gt; FILTER_ACTIVE: <strong id="active-tag"></strong></span>
-        <button id="clear-filter" type="button" class="clear-btn">[CLEAR_FILTER]</button>
-      </div>
+    <div id="posts-list" class="posts-list">
+      {sortedPosts.length === 0 ? (
+        <p class="empty-state">&gt; NO_LOG_ENTRIES_FOUND.</p>
+      ) : (
+        sortedPosts.map((post) => {
+          const { title, date, description, tags = [] } = post.data;
+          const stats = calculateReadingStats(post.body || '');
+          const searchHaystack = `${title} ${description} ${tags.join(' ')}`.toLowerCase();
 
-      <div id="posts-list" class="posts-list">
-        {sortedPosts.length === 0 ? (
-          <p class="empty-state">&gt; NO_LOG_ENTRIES_FOUND.</p>
-        ) : (
-          sortedPosts.map((post) => {
-            const { title, date, description, tags = [] } = post.data;
-            const stats = calculateReadingStats(post.body || '');
-
-            return (
-              <article class="post-card" data-tags={tags.join(',')}>
-                <div class="post-card-header">
-                  <div class="post-timestamp">
-                    <span aria-hidden="true">[LOG]</span>
-                    <time datetime={date.toISOString()}>{formatLogDate(date)}</time>
-                  </div>
-                  <div class="post-reading-time">
-                    <span>[{stats.timeText}]</span>
-                  </div>
+          return (
+            <article class="post-card" data-tags={tags.join(',')} data-search={searchHaystack}>
+              <div class="post-card-header">
+                <div class="post-timestamp">
+                  <span aria-hidden="true">[LOG]</span>
+                  <time datetime={date.toISOString()}>{formatLogDate(date)}</time>
                 </div>
-
-                <a href={getPostPath(post.id)} class="post-card-link" data-astro-prefetch>
-                  <div class="post-card-title-row">
-                    <h3>{title}</h3>
-                    <Icon name="arrow-up-right" class="card-arrow" />
-                  </div>
-                  <p class="post-card-desc">{description}</p>
-                </a>
-
-                <div class="post-card-footer">
-                  <div class="tag-list">
-                    {tags.map((tag) => (
-                      <button
-                        type="button"
-                        class="tag-btn"
-                        data-tag={tag}
-                        aria-label={`按标签 ${tag} 筛选文章`}
-                        aria-pressed="false"
-                      >
-                        [#{tag}]
-                      </button>
-                    ))}
-                  </div>
-                  <a href={getPostPath(post.id)} class="read-cta" tabindex="-1" aria-hidden="true">
-                    <span>READ_LOG</span>
-                    <span>-&gt;</span>
-                  </a>
+                <div class="post-reading-time">
+                  <span>[{stats.wordsText} · {stats.timeText}]</span>
                 </div>
-              </article>
-            );
-          })
-        )}
+              </div>
+
+              <a href={getPostPath(post.id)} class="post-card-link" data-astro-prefetch>
+                <div class="post-card-title-row">
+                  <h3>{title}</h3>
+                  <Icon name="arrow-up-right" class="card-arrow" />
+                </div>
+                <p class="post-card-desc">{description}</p>
+              </a>
+
+              <div class="post-card-footer">
+                <div class="tag-list">
+                  {tags.map((tag) => (
+                    <button
+                      type="button"
+                      class="tag-btn"
+                      data-tag={tag}
+                      aria-label={`按标签 ${tag} 筛选文章`}
+                      aria-pressed="false"
+                    >
+                      [#{tag}]
+                    </button>
+                  ))}
+                </div>
+                <span class="read-cta" aria-hidden="true">
+                  <span>READ_LOG</span>
+                  <span>-&gt;</span>
+                </span>
+              </div>
+            </article>
+          );
+        })
+      )}
+    </div>
+
+    {postCount > 0 && (
+      <div id="posts-empty" class="posts-empty hidden">
+        <p class="empty-state">&gt; NO_MATCHING_LOGS_FOUND.</p>
+        <button id="reset-empty-filter" type="button" class="clear-btn">[RESET_FILTERS]</button>
       </div>
-    </section>
-  </div>
+    )}
+  </section>
 </Layout>
 
 <!-- Client-side Interactive CLI Engine Data -->

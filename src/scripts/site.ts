@@ -1,7 +1,8 @@
 import { syncThemeAria, toggleTheme } from './theme';
 
-let tocObserver: IntersectionObserver | null = null;
 let themeToggleCleanup: (() => void) | null = null;
+let tocCleanup: (() => void) | null = null;
+let backToTopCleanup: (() => void) | null = null;
 
 function initThemeToggle() {
   themeToggleCleanup?.();
@@ -23,7 +24,7 @@ function updateProgress() {
   const scrollTop = window.scrollY || document.documentElement.scrollTop;
   const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
   const scrollPercent = documentHeight > 0 ? (scrollTop / documentHeight) * 100 : 0;
-  progressBar.style.width = `${scrollPercent}%`;
+  progressBar.style.width = `${Math.min(100, Math.max(0, scrollPercent))}%`;
 }
 
 function initProgressBar() {
@@ -38,7 +39,7 @@ function initProgressBar() {
     return;
   }
 
-  window.addEventListener('scroll', updateProgress);
+  window.addEventListener('scroll', updateProgress, { passive: true });
   updateProgress();
 }
 
@@ -54,14 +55,10 @@ function initCodeBlocks() {
     const header = document.createElement('div');
     header.className = 'code-header';
 
-    const dots = document.createElement('div');
-    dots.className = 'console-dots';
-    dots.innerHTML = '<span class="console-dot dot-red"></span><span class="console-dot dot-yellow"></span><span class="console-dot dot-green"></span>';
-
-    const language = pre.getAttribute('data-language') || 'code';
+    const language = pre.getAttribute('data-language') || 'text';
     const languageElement = document.createElement('span');
     languageElement.className = 'code-lang';
-    languageElement.textContent = `[${language.toUpperCase()}]`;
+    languageElement.textContent = language.toUpperCase();
 
     const copyButton = document.createElement('button');
     copyButton.className = 'copy-btn';
@@ -85,50 +82,122 @@ function initCodeBlocks() {
       }
     });
 
-    header.append(dots, languageElement, copyButton);
+    header.append(languageElement, copyButton);
     pre.parentNode?.insertBefore(wrapper, pre);
     wrapper.append(header, pre);
   });
 }
 
-function initTocScrollSpy() {
-  tocObserver?.disconnect();
-  tocObserver = null;
+function initResponsiveTables() {
+  const tables = document.querySelectorAll<HTMLTableElement>('.post-content table');
 
-  const headings = document.querySelectorAll<HTMLElement>('.post-content h2, .post-content h3');
-  const tocLinks = document.querySelectorAll<HTMLAnchorElement>('.toc-link');
+  tables.forEach((table) => {
+    if (table.parentElement?.classList.contains('table-scroll')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-scroll';
+    table.parentNode?.insertBefore(wrapper, table);
+    wrapper.append(table);
+  });
+}
+
+function initTocScrollSpy() {
+  tocCleanup?.();
+  tocCleanup = null;
+
+  const headings = Array.from(
+    document.querySelectorAll<HTMLElement>('.post-content h2[id], .post-content h3[id]')
+  );
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc-link'));
+  const mobileToc = document.querySelector<HTMLDetailsElement>('.toc-mobile');
+
   if (!headings.length || !tocLinks.length) return;
 
-  tocObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
+  let rafId = 0;
 
-        const id = entry.target.getAttribute('id');
-        tocLinks.forEach((link) => {
-          link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
-        });
-      });
-    },
-    { rootMargin: '-20% 0px -70% 0px' }
-  );
+  const updateActiveToc = () => {
+    rafId = 0;
 
-  headings.forEach((heading) => tocObserver?.observe(heading));
+    const atBottom =
+      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let activeId = headings[0]?.id || '';
+
+    if (atBottom) {
+      activeId = headings[headings.length - 1]?.id || activeId;
+    } else {
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top <= 120) {
+          activeId = heading.id;
+        } else {
+          break;
+        }
+      }
+    }
+
+    tocLinks.forEach((link) => {
+      link.classList.toggle('is-active', link.getAttribute('href') === `#${activeId}`);
+    });
+  };
+
+  const onScroll = () => {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(updateActiveToc);
+  };
+
+  const onMobileTocClick = (event: MouseEvent) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (target.closest('.toc-link') && mobileToc) {
+      mobileToc.open = false;
+    }
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  mobileToc?.addEventListener('click', onMobileTocClick);
+  updateActiveToc();
+
+  tocCleanup = () => {
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
+    mobileToc?.removeEventListener('click', onMobileTocClick);
+  };
+}
+
+function initBackToTop() {
+  backToTopCleanup?.();
+  backToTopCleanup = null;
+
+  const button = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
+  if (!button) return;
+
+  const handleClick = () => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  button.addEventListener('click', handleClick);
+  backToTopCleanup = () => button.removeEventListener('click', handleClick);
 }
 
 function initSiteInteractions() {
   initThemeToggle();
   initProgressBar();
   initCodeBlocks();
+  initResponsiveTables();
   initTocScrollSpy();
+  initBackToTop();
 }
 
 function cleanupSiteInteractions() {
   themeToggleCleanup?.();
   themeToggleCleanup = null;
   window.removeEventListener('scroll', updateProgress);
-  tocObserver?.disconnect();
-  tocObserver = null;
+  tocCleanup?.();
+  tocCleanup = null;
+  backToTopCleanup?.();
+  backToTopCleanup = null;
 }
 
 document.addEventListener('astro:page-load', initSiteInteractions);

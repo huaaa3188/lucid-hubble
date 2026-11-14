@@ -1,19 +1,38 @@
-import { toggleTheme } from './theme';
+import { getCurrentTheme, toggleTheme } from './theme';
 import type { HomePageData, TerminalPost } from './types';
+
+const TERMINAL_OPEN_KEY = 'terminal_drawer_open';
 
 const AUTOCOMPLETE_COMMANDS = [
   'help',
   'ls',
   'll',
+  'dir',
   'cat',
+  'curl',
   'open',
+  'cd',
+  'neofetch',
+  'fastfetch',
+  'fortune',
+  'quote',
+  'matrix',
   'tree',
   'tags',
   'whoami',
   'about',
+  'man',
   'theme',
+  'history',
+  'date',
+  'echo',
   'clear',
+  'cls',
+  'reset',
+  'close',
+  'exit',
   'gui',
+  'classic',
 ];
 
 const GEEK_QUOTES = [
@@ -54,14 +73,23 @@ function scrollToBottom(screen: HTMLElement) {
   screen.scrollTop = screen.scrollHeight;
 }
 
+function isEditableElement(element: Element | null) {
+  return (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement ||
+    (element instanceof HTMLElement && element.isContentEditable)
+  );
+}
+
 export function initTerminalEmulator({ posts, basePath }: HomePageData) {
   cleanupTerminal();
 
   const input = document.getElementById('term-input');
   const historyContainer = document.getElementById('terminal-history');
   const screen = document.getElementById('terminal-screen');
-  const terminalButton = document.getElementById('btn-mode-term');
-  const guiButton = document.getElementById('btn-mode-gui');
+  const toggleButton = document.getElementById('btn-toggle-terminal');
+  const closeButton = document.getElementById('btn-close-terminal');
 
   if (!(input instanceof HTMLInputElement) || !historyContainer || !screen) return;
 
@@ -69,20 +97,35 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
   let historyIndex = -1;
   const matrixIntervals = new Set<number>();
 
-  const setMode = (mode: 'term' | 'gui', save = true) => {
-    const isGui = mode === 'gui';
-    document.documentElement.classList.toggle('mode-gui', isGui);
-    terminalButton?.classList.toggle('is-active', !isGui);
-    terminalButton?.setAttribute('aria-pressed', String(!isGui));
-    guiButton?.classList.toggle('is-active', isGui);
-    guiButton?.setAttribute('aria-pressed', String(isGui));
+  const setTerminalOpen = (open: boolean, { save = true, focus = false } = {}) => {
+    document.documentElement.classList.toggle('terminal-open', open);
 
-    if (!isGui) input.focus();
-    if (save) localStorage.setItem('terminal_view_mode', mode);
+    if (toggleButton) {
+      toggleButton.setAttribute('aria-expanded', String(open));
+      toggleButton.classList.toggle('is-active', open);
+      toggleButton.textContent = open ? '✕ CLOSE [`]' : '>_ TERMINAL [`]';
+    }
+
+    if (open && focus) {
+      input.focus();
+    }
+
+    if (save) {
+      try {
+        localStorage.setItem(TERMINAL_OPEN_KEY, String(open));
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
   };
 
-  const isCurrentGui = document.documentElement.classList.contains('mode-gui');
-  setMode(isCurrentGui ? 'gui' : 'term', false);
+  let isInitiallyOpen = document.documentElement.classList.contains('terminal-open');
+  try {
+    isInitiallyOpen = localStorage.getItem(TERMINAL_OPEN_KEY) === 'true';
+  } catch {
+    // Keep current DOM class
+  }
+  setTerminalOpen(isInitiallyOpen, { save: false, focus: false });
 
   const executeCommand = (rawCommand: string) => {
     const trimmed = rawCommand.trim();
@@ -114,7 +157,7 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
   <tr><td><span class="term-cmd-inline" data-cmd="ls">ls</span> / <span class="term-cmd-inline" data-cmd="ll">ll</span></td><td>List all posts as filesystem entries</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="cat ${escapeHtml(posts[0]?.filename || '')}">cat &lt;file&gt;</span></td><td>Preview post summary, then open the full page</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="open ${escapeHtml(posts[0]?.filename || '')}">open &lt;file&gt;</span></td><td>Navigate directly to post full page</td></tr>
-  <tr><td><span class="term-cmd-inline" data-cmd="neofetch">neofetch</span></td><td>Display system architecture & specs</td></tr>
+  <tr><td><span class="term-cmd-inline" data-cmd="neofetch">neofetch</span></td><td>Display system architecture &amp; specs</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="fortune">fortune</span></td><td>Print a random geek quote</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="matrix">matrix</span></td><td>Run retro matrix digital rain animation</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="tags">tags</span></td><td>List all tags and associated articles</td></tr>
@@ -122,7 +165,7 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
   <tr><td><span class="term-cmd-inline" data-cmd="tree">tree</span></td><td>Print site directory tree</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="theme">theme</span></td><td>Toggle dark / light theme</td></tr>
   <tr><td><span class="term-cmd-inline" data-cmd="history">history</span> / <span class="term-cmd-inline" data-cmd="history -c">history -c</span></td><td>View or clear command history</td></tr>
-  <tr><td><span class="term-cmd-inline" data-cmd="clear">clear</span> / <span class="term-cmd-inline" data-cmd="reset">reset</span></td><td>Clear screen (Ctrl+L) or reset terminal</td></tr>
+  <tr><td><span class="term-cmd-inline" data-cmd="clear">clear</span> / <span class="term-cmd-inline" data-cmd="close">close</span></td><td>Clear screen (Ctrl+L) or collapse terminal</td></tr>
 </table>`;
         break;
 
@@ -163,7 +206,10 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
           }
 
           output.className = 'term-output term-output-rich';
-          const headerInfo = cmd === 'curl' ? '<div class="term-http-status">HTTP/2 200 OK<br/>content-type: text/markdown; charset=utf-8</div>' : '';
+          const headerInfo =
+            cmd === 'curl'
+              ? '<div class="term-http-status">HTTP/2 200 OK<br/>content-type: text/markdown; charset=utf-8</div>'
+              : '';
           const tags = found.tags.map((tag) => escapeHtml(tag)).join(', ');
           const filename = escapeHtml(found.filename);
           output.innerHTML = `
@@ -185,7 +231,8 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
         break;
 
       case 'neofetch':
-      case 'fastfetch':
+      case 'fastfetch': {
+        const themeLabel = getCurrentTheme() === 'dark' ? 'Dark (#0d1117)' : 'Light (#f4f6f9)';
         output.innerHTML = `
 <pre class="term-neofetch">
        __                  _     __
@@ -200,10 +247,11 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
    <span class="term-amber">Host</span>: GitHub Pages
    <span class="term-amber">Content</span>: Markdown + Content Layer
    <span class="term-amber">Shell</span>: Vanilla TypeScript
-   <span class="term-amber">Theme</span>: GitHub Dark (#0d1117)
+   <span class="term-amber">Theme</span>: ${themeLabel}
    <span class="term-amber">Posts</span>: ${posts.length}
 </pre>`;
         break;
+      }
 
       case 'fortune':
       case 'quote': {
@@ -215,7 +263,9 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
       case 'matrix': {
         let matrixLines = 0;
         const matrixInterval = window.setInterval(() => {
-          const line = Array.from({ length: 48 }, () => String.fromCharCode(0x30a0 + Math.floor(Math.random() * 96))).join('');
+          const line = Array.from({ length: 48 }, () =>
+            String.fromCharCode(0x30a0 + Math.floor(Math.random() * 96))
+          ).join('');
           output.insertAdjacentHTML('beforeend', `<div class="term-matrix-line">${line}</div>`);
           scrollToBottom(screen);
           matrixLines += 1;
@@ -223,7 +273,10 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
           if (matrixLines > 15) {
             window.clearInterval(matrixInterval);
             matrixIntervals.delete(matrixInterval);
-            output.insertAdjacentHTML('beforeend', '<div class="term-matrix-end">[MATRIX STREAM TERMINATED]</div>');
+            output.insertAdjacentHTML(
+              'beforeend',
+              '<div class="term-matrix-end">[MATRIX STREAM TERMINATED]</div>'
+            );
             scrollToBottom(screen);
           }
         }, 80);
@@ -326,14 +379,18 @@ ${posts.map((post, index) => `│   ${index === posts.length - 1 ? '└──' :
         if (commandHistory.length === 0) {
           output.innerHTML = '<span class="term-empty">No command history recorded.</span>';
         } else {
-          output.innerHTML = commandHistory.map((commandEntry, index) => `<div>${index + 1}  ${escapeHtml(commandEntry)}</div>`).join('');
+          output.innerHTML = commandHistory
+            .map((commandEntry, index) => `<div>${index + 1}  ${escapeHtml(commandEntry)}</div>`)
+            .join('');
         }
         break;
 
       case 'gui':
       case 'classic':
-        setMode('gui');
-        output.innerHTML = '<span class="term-success">Switched to classic grid view. (Press ` to toggle)</span>';
+      case 'close':
+      case 'exit':
+        setTerminalOpen(false, { save: true, focus: false });
+        output.innerHTML = '<span class="term-success">Terminal collapsed. (Press ` to reopen)</span>';
         break;
 
       case 'date':
@@ -385,15 +442,17 @@ ${posts.map((post, index) => `│   ${index === posts.length - 1 ? '└──' :
 
     if (event.key === 'Tab') {
       event.preventDefault();
-      const current = input.value.trim();
+      const current = input.value.trimStart();
       const filenames = posts.map((post) => post.filename);
 
-      if (current.startsWith('cat ') || current.startsWith('open ')) {
-        const [command, prefix = ''] = current.split(' ');
-        const match = filenames.find((filename) => filename.startsWith(prefix));
+      if (/^(cat|open|curl)\s+/i.test(current)) {
+        const [command, prefix = ''] = current.split(/\s+/);
+        const lowered = prefix.toLowerCase();
+        const match = filenames.find((filename) => filename.toLowerCase().startsWith(lowered));
         if (match) input.value = `${command} ${match}`;
       } else {
-        const match = AUTOCOMPLETE_COMMANDS.find((command) => command.startsWith(current));
+        const lowered = current.toLowerCase();
+        const match = AUTOCOMPLETE_COMMANDS.find((command) => command.startsWith(lowered));
         if (match) input.value = match;
       }
       return;
@@ -407,18 +466,23 @@ ${posts.map((post, index) => `│   ${index === posts.length - 1 ? '└──' :
 
   const handleGlobalKeydown = (event: KeyboardEvent) => {
     if (event.key !== '`' && event.code !== 'Backquote' && event.key !== '·') return;
-    if (document.activeElement === input) return;
+    if (isEditableElement(document.activeElement)) return;
 
     event.preventDefault();
-    const currentMode = document.documentElement.classList.contains('mode-gui') ? 'gui' : 'term';
-    setMode(currentMode === 'term' ? 'gui' : 'term');
+    const currentlyOpen = document.documentElement.classList.contains('terminal-open');
+    setTerminalOpen(!currentlyOpen, { save: true, focus: !currentlyOpen });
   };
 
   const handleScreenClick = (event: MouseEvent) => {
-    input.focus();
-
     const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
+    if (!(target instanceof HTMLElement)) {
+      input.focus();
+      return;
+    }
+
+    if (target.closest('a')) return;
+
+    input.focus();
 
     const fileElement = target.closest('.term-file-name') as HTMLElement | null;
     if (fileElement) {
@@ -438,18 +502,24 @@ ${posts.map((post, index) => `│   ${index === posts.length - 1 ? '└──' :
     }
   };
 
-  const handleTerminalModeClick = () => setMode('term');
-  const handleGuiModeClick = () => setMode('gui');
+  const handleToggleClick = () => {
+    const currentlyOpen = document.documentElement.classList.contains('terminal-open');
+    setTerminalOpen(!currentlyOpen, { save: true, focus: !currentlyOpen });
+  };
 
-  terminalButton?.addEventListener('click', handleTerminalModeClick);
-  guiButton?.addEventListener('click', handleGuiModeClick);
+  const handleCloseClick = () => {
+    setTerminalOpen(false, { save: true, focus: false });
+  };
+
+  toggleButton?.addEventListener('click', handleToggleClick);
+  closeButton?.addEventListener('click', handleCloseClick);
   input.addEventListener('keydown', handleInputKeydown);
   window.addEventListener('keydown', handleGlobalKeydown);
   screen.addEventListener('click', handleScreenClick);
 
   cleanup = () => {
-    terminalButton?.removeEventListener('click', handleTerminalModeClick);
-    guiButton?.removeEventListener('click', handleGuiModeClick);
+    toggleButton?.removeEventListener('click', handleToggleClick);
+    closeButton?.removeEventListener('click', handleCloseClick);
     input.removeEventListener('keydown', handleInputKeydown);
     window.removeEventListener('keydown', handleGlobalKeydown);
     screen.removeEventListener('click', handleScreenClick);

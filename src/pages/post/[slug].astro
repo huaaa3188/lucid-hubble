@@ -56,6 +56,40 @@ const structuredData = {
 // 3. 将 Markdown 静态渲染编译为可在 Astro 中直接嵌套使用的组件，并获取 headings 用于 TOC
 const { Content, headings = [] } = await render(post);
 const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+
+const tocNodes = tocHeadings.map((heading, index) => {
+  if (heading.depth === 2) {
+    const hasNextH2 = tocHeadings.slice(index + 1).some((item) => item.depth === 2);
+    return {
+      ...heading,
+      prefix: hasNextH2 ? '├── ' : '└── ',
+    };
+  }
+
+  let parentHasNextH2 = false;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    if (tocHeadings[i].depth === 2) {
+      parentHasNextH2 = tocHeadings.slice(i + 1).some((item) => item.depth === 2);
+      break;
+    }
+  }
+
+  let hasNextSiblingH3 = false;
+  for (let i = index + 1; i < tocHeadings.length; i += 1) {
+    if (tocHeadings[i].depth === 2) break;
+    if (tocHeadings[i].depth === 3) {
+      hasNextSiblingH3 = true;
+      break;
+    }
+  }
+
+  const rail = parentHasNextH2 ? '│   ' : '    ';
+  const branch = hasNextSiblingH3 ? '├── ' : '└── ';
+  return {
+    ...heading,
+    prefix: `${rail}${branch}`,
+  };
+});
 ---
 
 <Layout
@@ -66,7 +100,7 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
   ogType="article"
   publishedTime={date.toISOString()}
   structuredData={structuredData}
-  wide={tocHeadings.length > 0}
+  wide={tocNodes.length > 0}
 >
   <div class="article-shell">
     <article class="post-detail-article">
@@ -96,14 +130,41 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
             <div class="meta-field">
               <span class="meta-key">TAGS:</span>
               <div class="tag-list">
-                {tags.map(tag => (
-                  <span class="tag">#{tag}</span>
+                {tags.map((tag) => (
+                  <a
+                    href={getSitePath(`?tag=${encodeURIComponent(tag)}#blog`)}
+                    class="tag"
+                    aria-label={`查看标签 ${tag} 的所有文章`}
+                    data-astro-prefetch
+                  >
+                    #{tag}
+                  </a>
                 ))}
               </div>
             </div>
           )}
         </div>
       </div>
+
+      <!-- 移动端 / 窄屏折叠目录 (< 1060px) -->
+      {tocNodes.length > 0 && (
+        <details class="toc-mobile">
+          <summary class="toc-mobile-summary">
+            <span>:: TABLE_OF_CONTENTS ({tocNodes.length})</span>
+            <span class="toc-mobile-hint">[TOGGLE]</span>
+          </summary>
+          <ul class="toc-list toc-mobile-list">
+            {tocNodes.map((node) => (
+              <li class={`toc-item toc-depth-${node.depth}`}>
+                <a href={`#${node.slug}`} class="toc-link">
+                  <span class="toc-prefix" aria-hidden="true">{node.prefix}</span>
+                  <span>{node.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <!-- Markdown 正文 -->
       <div class="post-content">
@@ -112,9 +173,15 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
 
       <!-- 版权卡片 -->
       <div class="post-copyright" aria-label="文章版权信息">
-        <p>&gt; AUTHOR: {siteConfig.author}</p>
-        <p>&gt; CANONICAL_URL: <a href={postUrl}>{postUrl}</a></p>
-        <p>&gt; PERMISSION: CC BY-NC-SA 4.0 // 转载请注明原文出处与作者。</p>
+        <div class="post-copyright-rows">
+          <p>&gt; AUTHOR: {siteConfig.author}</p>
+          <p>&gt; CANONICAL_URL: <a href={postUrl}>{postUrl}</a></p>
+          <p>&gt; PERMISSION: CC BY-NC-SA 4.0 // 转载请注明原文出处与作者。</p>
+        </div>
+        <div class="post-copyright-actions">
+          <a href={homeUrl} class="copyright-action-link">&lt; cd ../writings</a>
+          <button type="button" data-scroll-top class="back-to-top-btn">[↑ BACK_TO_TOP]</button>
+        </div>
       </div>
 
       <!-- 前后篇快捷翻页 -->
@@ -141,16 +208,16 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
     </article>
 
     <!-- 宽屏 Sticky 树状目录 (TOC) -->
-    {tocHeadings.length > 0 && (
+    {tocNodes.length > 0 && (
       <aside class="toc-sidebar" aria-label="文章目录">
         <div class="toc-card">
           <div class="toc-title">TABLE_OF_CONTENTS</div>
           <ul class="toc-list">
-            {tocHeadings.map(h => (
-              <li class={`toc-item toc-depth-${h.depth}`}>
-                <a href={`#${h.slug}`} class="toc-link">
-                  {h.depth === 2 ? '├── ' : '└── '}
-                  {h.text}
+            {tocNodes.map((node) => (
+              <li class={`toc-item toc-depth-${node.depth}`}>
+                <a href={`#${node.slug}`} class="toc-link">
+                  <span class="toc-prefix" aria-hidden="true">{node.prefix}</span>
+                  <span>{node.text}</span>
                 </a>
               </li>
             ))}

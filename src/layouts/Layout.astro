@@ -37,7 +37,7 @@ const canonicalPath = pagePath.startsWith(siteBasePath) ? pagePath : `${siteBase
 const canonicalUrl = canonicalUrlProp ?? new URL(canonicalPath, Astro.site ?? Astro.url).toString();
 const ogImage = ogImageProp ?? getSiteUrl('og-default.png');
 const isAboutPage = canonicalPath.startsWith(aboutUrl);
-const isWritingPage = !isAboutPage;
+const isHomePage = canonicalPath === homeUrl;
 const githubUrl = siteConfig.githubUrl;
 const rssUrl = getSiteUrl('rss.xml');
 const jsonLd = structuredData ? serializeJson(structuredData) : undefined;
@@ -106,12 +106,8 @@ const jsonLd = structuredData ? serializeJson(structuredData) : undefined;
         </a>
       </div>
 
-      <nav class="nav-links">
-        <div class="status-indicator">
-          <span class="pulse-dot"></span>
-          <span>ONLINE</span>
-        </div>
-        <a href={writingUrl} class={isWritingPage ? 'is-active' : undefined} aria-current={isWritingPage ? 'location' : undefined}>~/writings</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href={writingUrl} class={isHomePage ? 'is-active' : undefined} aria-current={isHomePage ? 'page' : undefined}>~/writings</a>
         <a href={aboutUrl} class={isAboutPage ? 'is-active' : undefined} aria-current={isAboutPage ? 'page' : undefined} data-astro-prefetch>~/about</a>
         <button id="theme-toggle" type="button" class="theme-toggle" aria-label="切换主题">
           <span class="theme-icon theme-icon-moon">
