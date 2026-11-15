@@ -91,7 +91,7 @@ const terminalPostsData = sortedPosts.map((post) => {
       </div>
       <div class="terminal-title">lucid@hubble: ~/writings (zsh)</div>
       <div class="terminal-actions">
-        <span>[TAB: AUTOCOMPLETE]</span>
+        <span class="terminal-autocomplete-hint">[TAB: AUTOCOMPLETE]</span>
         <button id="btn-close-terminal" type="button" class="terminal-close-btn" aria-label="收起终端">
           [CLOSE]
         </button>
@@ -137,7 +137,10 @@ const terminalPostsData = sortedPosts.map((post) => {
   <section id="blog" class="blog-section">
     <div class="section-heading">
       <h2 class="section-title">WRITINGS</h2>
-      <span id="posts-count" class="section-count">TOTAL: {postCount}</span>
+      <div class="section-heading-meta">
+        <span id="posts-count" class="section-count">TOTAL: {postCount}</span>
+        <button id="clear-filter" type="button" class="clear-btn hidden">[CLEAR]</button>
+      </div>
     </div>
 
     {postCount > 0 && (
@@ -175,11 +178,6 @@ const terminalPostsData = sortedPosts.map((post) => {
         </div>
       </div>
     )}
-
-    <div id="filter-bar" class="filter-bar hidden">
-      <span>&gt; FILTER_ACTIVE: <strong id="active-filter-summary"></strong></span>
-      <button id="clear-filter" type="button" class="clear-btn">[CLEAR_FILTER]</button>
-    </div>
 
     <div id="posts-list" class="posts-list">
       {sortedPosts.length === 0 ? (

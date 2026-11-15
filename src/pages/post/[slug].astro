@@ -102,13 +102,13 @@ const tocNodes = tocHeadings.map((heading, index) => {
   structuredData={structuredData}
   wide={tocNodes.length > 0}
 >
-  <div class="article-shell">
+  <div class:list={['article-shell', { 'article-shell-with-toc': tocNodes.length > 0 }]}>
     <article class="post-detail-article">
       <!-- 结构化文件头卡片 -->
       <div class="post-header-card">
         <a href={homeUrl} class="back-btn">
           <Icon name="arrow-left" class="back-icon" size={14} />
-          <span>&lt; cd ../writings</span>
+          <span>cd ../writings</span>
         </a>
 
         <h1>{title}</h1>

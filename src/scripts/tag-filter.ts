@@ -11,8 +11,6 @@ export function initTagFilter() {
   const blogSection = document.getElementById('blog');
   if (!blogSection) return;
 
-  const filterBar = document.getElementById('filter-bar');
-  const activeSummaryElement = document.getElementById('active-filter-summary');
   const clearFilterButton = document.getElementById('clear-filter');
   const resetEmptyButton = document.getElementById('reset-empty-filter');
   const countElement = document.getElementById('posts-count');
@@ -83,18 +81,7 @@ export function initTagFilter() {
         : `TOTAL: ${postCards.length}`;
     }
 
-    if (filterBar && activeSummaryElement) {
-      if (hasFilter) {
-        const parts: string[] = [];
-        if (activeTag) parts.push(`[#${activeTag}]`);
-        if (normalizedQuery) parts.push(`"${searchQuery.trim()}"`);
-        activeSummaryElement.textContent = parts.join(' + ');
-        filterBar.classList.remove('hidden');
-      } else {
-        activeSummaryElement.textContent = '';
-        filterBar.classList.add('hidden');
-      }
-    }
+    clearFilterButton?.classList.toggle('hidden', !hasFilter);
 
     if (emptyElement) {
       emptyElement.classList.toggle('hidden', visibleCount > 0 || postCards.length === 0);

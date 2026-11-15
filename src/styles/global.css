@@ -379,6 +379,8 @@ html.terminal-open #terminal-wrapper {
   font-family: var(--font-mono);
   border-radius: var(--radius-xs);
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all var(--duration-fast) ease;
 }
 
@@ -413,16 +415,25 @@ html.terminal-open #terminal-wrapper {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: hsl(var(--fg-subtle));
   user-select: none;
 }
 
+.terminal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .terminal-actions {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  flex-shrink: 0;
 }
 
 .terminal-hint {
@@ -725,6 +736,7 @@ html.terminal-open #terminal-wrapper {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: hsl(var(--fg-subtle));
@@ -733,6 +745,7 @@ html.terminal-open #terminal-wrapper {
 .console-dots {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .console-dot {
@@ -748,6 +761,10 @@ html.terminal-open #terminal-wrapper {
 .console-title {
   color: hsl(var(--fg-muted));
   letter-spacing: 0.04em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .console-body {
@@ -802,8 +819,10 @@ html.terminal-open #terminal-wrapper {
 
 .section-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid hsl(var(--border));
@@ -855,7 +874,8 @@ html.terminal-open #terminal-wrapper {
 }
 
 .search-filter-wrap {
-  flex: 1 1 200px;
+  flex: 0 1 220px;
+  min-width: 180px;
   max-width: 240px;
   margin-left: auto;
 }
@@ -913,6 +933,13 @@ html.terminal-open #terminal-wrapper {
   color: hsl(var(--accent));
 }
 
+.section-heading-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 .section-count {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
@@ -923,22 +950,9 @@ html.terminal-open #terminal-wrapper {
   border-radius: var(--radius-xs);
 }
 
-.filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: hsla(var(--accent), 0.06);
-  border: 1px solid hsla(var(--accent), 0.25);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  margin-bottom: var(--space-5);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: hsl(var(--fg));
-}
-
-.filter-bar strong {
-  color: hsl(var(--accent));
+.section-heading-meta .clear-btn {
+  padding: 0.15rem 0.5rem;
+  line-height: inherit;
 }
 
 .clear-btn {
@@ -1146,7 +1160,7 @@ html.terminal-open #terminal-wrapper {
 }
 
 @media (min-width: 1060px) {
-  .article-shell {
+  .article-shell.article-shell-with-toc {
     grid-template-columns: minmax(0, 1fr) 240px;
     gap: var(--space-7);
   }
@@ -1348,7 +1362,7 @@ html.terminal-open #terminal-wrapper {
   background: hsl(var(--surface-base));
 }
 
-.table-scroll table {
+.post-content .table-scroll table {
   margin: 0;
 }
 
@@ -1563,6 +1577,7 @@ html.terminal-open #terminal-wrapper {
   gap: 0.15rem;
   line-height: 1.45;
   padding: 0.2rem 0.35rem;
+  border-left: 2px solid transparent;
   border-radius: var(--radius-xs);
   transition: all var(--duration-fast) ease;
   text-decoration: none;
@@ -1612,6 +1627,7 @@ html.terminal-open #terminal-wrapper {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 .post-copyright a {
@@ -1861,6 +1877,17 @@ html.terminal-open #terminal-wrapper {
     padding: 0.2rem 0.4rem;
   }
 
+  .console-bar,
+  .terminal-header-bar {
+    padding: 0.45rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .console-dots,
+  .terminal-autocomplete-hint {
+    display: none;
+  }
+
   .console-body {
     padding: var(--space-4);
   }
@@ -1871,6 +1898,9 @@ html.terminal-open #terminal-wrapper {
   }
 
   .search-filter-wrap {
+    flex: none;
+    width: 100%;
+    min-width: 0;
     max-width: none;
     margin-left: 0;
   }
