@@ -72,7 +72,7 @@ export function calculateReadingStats(rawContent = '') {
   return {
     words: totalWords,
     minutes,
-    timeText: `${minutes} MIN READ`,
+    timeText: `约 ${minutes} 分钟`,
     wordsText: totalWords > 1000 ? `${(totalWords / 1000).toFixed(1)}k 字` : `${totalWords} 字`,
   };
 }

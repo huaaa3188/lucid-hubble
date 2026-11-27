@@ -103,7 +103,7 @@ export function initTerminalEmulator({ posts, basePath }: HomePageData) {
     if (toggleButton) {
       toggleButton.setAttribute('aria-expanded', String(open));
       toggleButton.classList.toggle('is-active', open);
-      toggleButton.textContent = open ? '✕ CLOSE [`]' : '>_ TERMINAL [`]';
+      toggleButton.textContent = open ? 'CLOSE [`]' : '>_ TERMINAL [`]';
     }
 
     if (open && focus) {
@@ -330,7 +330,7 @@ ${posts.map((post, index) => `│   ${index === posts.length - 1 ? '└──' :
           const fileLinks = files
             .map((file) => `<span class="term-file-name" data-filename="${escapeHtml(file)}">${escapeHtml(file)}</span>`)
             .join(', ');
-          tagHtml += `<div><span class="term-accent">[#${escapeHtml(tag)}]</span> -&gt; ${fileLinks}</div>`;
+          tagHtml += `<div><span class="term-accent">#${escapeHtml(tag)}</span> -&gt; ${fileLinks}</div>`;
         }
         tagHtml += '</div>';
         output.innerHTML = tagHtml;

@@ -38,6 +38,8 @@ const canonicalUrl = canonicalUrlProp ?? new URL(canonicalPath, Astro.site ?? As
 const ogImage = ogImageProp ?? getSiteUrl('og-default.png');
 const isAboutPage = canonicalPath.startsWith(aboutUrl);
 const isHomePage = canonicalPath === homeUrl;
+const isPostPage = canonicalPath.startsWith(getSitePath('post/'));
+const isWritingsActive = isHomePage || isPostPage;
 const githubUrl = siteConfig.githubUrl;
 const rssUrl = getSiteUrl('rss.xml');
 const jsonLd = structuredData ? serializeJson(structuredData) : undefined;
@@ -96,45 +98,49 @@ const jsonLd = structuredData ? serializeJson(structuredData) : undefined;
 </head>
 <body>
   <div id="read-progress" class="read-progress"></div>
-  <div class:list={['container', { 'container-wide': wide }]}>
+  <div class="page-shell">
     <header class="site-header" transition:name="site-header">
-      <div class="logo-wrap">
-        <a href={homeUrl} class="logo" transition:name="site-logo">
-          <span class="logo-prompt">&gt;_</span>
-          <span>LUCID_HUBBLE</span>
-          <span class="cursor-blink" aria-hidden="true"></span>
-        </a>
-      </div>
+      <div class="site-header-inner">
+        <div class="logo-wrap">
+          <a href={homeUrl} class="logo" transition:name="site-logo">
+            <span class="logo-prompt">&gt;_</span>
+            <span>LUCID_HUBBLE</span>
+            <span class="cursor-blink" aria-hidden="true"></span>
+          </a>
+        </div>
 
-      <nav class="nav-links" aria-label="主导航">
-        <a href={writingUrl} class={isHomePage ? 'is-active' : undefined} aria-current={isHomePage ? 'page' : undefined}>~/writings</a>
-        <a href={aboutUrl} class={isAboutPage ? 'is-active' : undefined} aria-current={isAboutPage ? 'page' : undefined} data-astro-prefetch>~/about</a>
-        <button id="theme-toggle" type="button" class="theme-toggle" aria-label="切换主题">
-          <span class="theme-icon theme-icon-moon">
-            <Icon name="moon" size={16} />
-          </span>
-          <span class="theme-icon theme-icon-sun">
-            <Icon name="sun" size={16} />
-          </span>
-        </button>
-      </nav>
+        <nav class="nav-links" aria-label="主导航">
+          <a href={writingUrl} class={isWritingsActive ? 'is-active' : undefined} aria-current={isHomePage ? 'page' : undefined}>~/writings</a>
+          <a href={aboutUrl} class={isAboutPage ? 'is-active' : undefined} aria-current={isAboutPage ? 'page' : undefined} data-astro-prefetch>~/about</a>
+          <button id="theme-toggle" type="button" class="theme-toggle" aria-label="切换主题">
+            <span class="theme-icon theme-icon-moon">
+              <Icon name="moon" size={16} />
+            </span>
+            <span class="theme-icon theme-icon-sun">
+              <Icon name="sun" size={16} />
+            </span>
+          </button>
+        </nav>
+      </div>
     </header>
 
-    <main class="site-main" transition:animate="fade">
+    <main class:list={['site-main', { 'site-main-wide': wide }]} transition:animate="fade">
       <slot />
     </main>
 
     <footer class="site-footer">
-      <div>
-        &copy; 2026 {siteConfig.name}
-      </div>
-      <div class="footer-socials">
-        <a href={githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-          <Icon name="github" class="footer-icon" />
-        </a>
-        <a href={rssUrl} target="_blank" rel="noopener noreferrer" aria-label="RSS Feed">
-          <Icon name="feather" class="footer-icon" />
-        </a>
+      <div class="site-footer-inner">
+        <div>
+          &copy; 2026 {siteConfig.name}
+        </div>
+        <div class="footer-socials">
+          <a href={githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+            <Icon name="github" class="footer-icon" />
+          </a>
+          <a href={rssUrl} target="_blank" rel="noopener noreferrer" aria-label="RSS Feed">
+            <Icon name="rss" class="footer-icon" />
+          </a>
+        </div>
       </div>
     </footer>
   </div>

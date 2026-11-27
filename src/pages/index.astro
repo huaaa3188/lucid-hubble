@@ -55,12 +55,7 @@ const terminalPostsData = sortedPosts.map((post) => {
   <!-- Console Dashboard Hero -->
   <section class="console-hero">
     <div class="console-bar">
-      <div class="console-dots" aria-hidden="true">
-        <span class="console-dot dot-red"></span>
-        <span class="console-dot dot-yellow"></span>
-        <span class="console-dot dot-green"></span>
-      </div>
-      <div class="console-title">lucid@hubble: ~ (zsh)</div>
+      <div class="console-title">lucid@hubble: ~</div>
       <button
         id="btn-toggle-terminal"
         type="button"
@@ -84,16 +79,11 @@ const terminalPostsData = sortedPosts.map((post) => {
   <!-- Collapsible Interactive Web Terminal Emulator -->
   <section id="terminal-wrapper" class="terminal-window" aria-label="交互式终端控制台">
     <div class="terminal-header-bar">
-      <div class="console-dots" aria-hidden="true">
-        <span class="console-dot dot-red"></span>
-        <span class="console-dot dot-yellow"></span>
-        <span class="console-dot dot-green"></span>
-      </div>
       <div class="terminal-title">lucid@hubble: ~/writings (zsh)</div>
       <div class="terminal-actions">
-        <span class="terminal-autocomplete-hint">[TAB: AUTOCOMPLETE]</span>
+        <span class="terminal-autocomplete-hint">TAB: AUTOCOMPLETE</span>
         <button id="btn-close-terminal" type="button" class="terminal-close-btn" aria-label="收起终端">
-          [CLOSE]
+          CLOSE
         </button>
       </div>
     </div>
@@ -139,7 +129,7 @@ const terminalPostsData = sortedPosts.map((post) => {
       <h2 class="section-title">WRITINGS</h2>
       <div class="section-heading-meta">
         <span id="posts-count" class="section-count">TOTAL: {postCount}</span>
-        <button id="clear-filter" type="button" class="clear-btn hidden">[CLEAR]</button>
+        <button id="clear-filter" type="button" class="clear-btn hidden">CLEAR</button>
       </div>
     </div>
 
@@ -192,11 +182,11 @@ const terminalPostsData = sortedPosts.map((post) => {
             <article class="post-card" data-tags={tags.join(',')} data-search={searchHaystack}>
               <div class="post-card-header">
                 <div class="post-timestamp">
-                  <span aria-hidden="true">[LOG]</span>
+                  <span class="post-log-badge" aria-hidden="true">LOG</span>
                   <time datetime={date.toISOString()}>{formatLogDate(date)}</time>
                 </div>
                 <div class="post-reading-time">
-                  <span>[{stats.wordsText} · {stats.timeText}]</span>
+                  <span>{stats.wordsText} · {stats.timeText}</span>
                 </div>
               </div>
 
@@ -218,13 +208,13 @@ const terminalPostsData = sortedPosts.map((post) => {
                       aria-label={`按标签 ${tag} 筛选文章`}
                       aria-pressed="false"
                     >
-                      [#{tag}]
+                      #{tag}
                     </button>
                   ))}
                 </div>
                 <span class="read-cta" aria-hidden="true">
                   <span>READ_LOG</span>
-                  <span>-&gt;</span>
+                  <Icon name="arrow-right" class="read-cta-icon" size={13} />
                 </span>
               </div>
             </article>
@@ -236,7 +226,7 @@ const terminalPostsData = sortedPosts.map((post) => {
     {postCount > 0 && (
       <div id="posts-empty" class="posts-empty hidden">
         <p class="empty-state">&gt; NO_MATCHING_LOGS_FOUND.</p>
-        <button id="reset-empty-filter" type="button" class="clear-btn">[RESET_FILTERS]</button>
+        <button id="reset-empty-filter" type="button" class="clear-btn">RESET_FILTERS</button>
       </div>
     )}
   </section>

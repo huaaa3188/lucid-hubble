@@ -106,43 +106,48 @@ const tocNodes = tocHeadings.map((heading, index) => {
     <article class="post-detail-article">
       <!-- 结构化文件头卡片 -->
       <div class="post-header-card">
-        <a href={homeUrl} class="back-btn">
-          <Icon name="arrow-left" class="back-icon" size={14} />
-          <span>cd ../writings</span>
-        </a>
+        <div class="post-header-bar">
+          <a href={homeUrl} class="back-btn">
+            <Icon name="arrow-left" class="back-icon" size={14} />
+            <span>cd ../writings</span>
+          </a>
+          <span class="post-file-badge">{post.id}.md</span>
+        </div>
 
-        <h1>{title}</h1>
+        <div class="post-header-body">
+          <h1>{title}</h1>
 
-        <div class="post-meta-details">
-          <div class="meta-field">
-            <span class="meta-key">DATE:</span>
-            <time datetime={date.toISOString()} class="meta-val">{formatLogDate(date)}</time>
-          </div>
-          <div class="meta-field">
-            <span class="meta-key">READ_TIME:</span>
-            <span class="meta-val">{stats.timeText}</span>
-          </div>
-          <div class="meta-field">
-            <span class="meta-key">LENGTH:</span>
-            <span class="meta-val">{stats.wordsText}</span>
-          </div>
-          {tags.length > 0 && (
+          <div class="post-meta-details">
             <div class="meta-field">
-              <span class="meta-key">TAGS:</span>
-              <div class="tag-list">
-                {tags.map((tag) => (
-                  <a
-                    href={getSitePath(`?tag=${encodeURIComponent(tag)}#blog`)}
-                    class="tag"
-                    aria-label={`查看标签 ${tag} 的所有文章`}
-                    data-astro-prefetch
-                  >
-                    #{tag}
-                  </a>
-                ))}
-              </div>
+              <span class="meta-key">DATE:</span>
+              <time datetime={date.toISOString()} class="meta-val">{formatLogDate(date)}</time>
             </div>
-          )}
+            <div class="meta-field">
+              <span class="meta-key">READ_TIME:</span>
+              <span class="meta-val">{stats.timeText}</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-key">LENGTH:</span>
+              <span class="meta-val">{stats.wordsText}</span>
+            </div>
+            {tags.length > 0 && (
+              <div class="meta-field">
+                <span class="meta-key">TAGS:</span>
+                <div class="tag-list">
+                  {tags.map((tag) => (
+                    <a
+                      href={getSitePath(`?tag=${encodeURIComponent(tag)}#blog`)}
+                      class="tag"
+                      aria-label={`查看标签 ${tag} 的所有文章`}
+                      data-astro-prefetch
+                    >
+                      #{tag}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -150,8 +155,8 @@ const tocNodes = tocHeadings.map((heading, index) => {
       {tocNodes.length > 0 && (
         <details class="toc-mobile">
           <summary class="toc-mobile-summary">
-            <span>:: TABLE_OF_CONTENTS ({tocNodes.length})</span>
-            <span class="toc-mobile-hint">[TOGGLE]</span>
+            <span class="toc-mobile-title">TABLE_OF_CONTENTS ({tocNodes.length})</span>
+            <span class="toc-mobile-hint">TOGGLE</span>
           </summary>
           <ul class="toc-list toc-mobile-list">
             {tocNodes.map((node) => (
@@ -179,8 +184,14 @@ const tocNodes = tocHeadings.map((heading, index) => {
           <p>&gt; PERMISSION: CC BY-NC-SA 4.0 // 转载请注明原文出处与作者。</p>
         </div>
         <div class="post-copyright-actions">
-          <a href={homeUrl} class="copyright-action-link">&lt; cd ../writings</a>
-          <button type="button" data-scroll-top class="back-to-top-btn">[↑ BACK_TO_TOP]</button>
+          <a href={homeUrl} class="copyright-action-link">
+            <Icon name="arrow-left" class="back-icon" size={14} />
+            <span>cd ../writings</span>
+          </a>
+          <button type="button" data-scroll-top class="back-to-top-btn">
+            <Icon name="arrow-up" class="back-top-icon" size={13} />
+            <span>BACK_TO_TOP</span>
+          </button>
         </div>
       </div>
 
@@ -189,7 +200,10 @@ const tocNodes = tocHeadings.map((heading, index) => {
         <nav class="post-nav-grid" aria-label="文章导航">
           {prevPost ? (
             <a href={getPostPath(prevPost.id)} class="post-nav-card">
-              <span class="post-nav-direction">&lt; PREV_LOG</span>
+              <span class="post-nav-direction">
+                <Icon name="arrow-left" size={13} />
+                <span>PREV_LOG</span>
+              </span>
               <span class="post-nav-title">{prevPost.data.title}</span>
             </a>
           ) : (
@@ -197,7 +211,10 @@ const tocNodes = tocHeadings.map((heading, index) => {
           )}
           {nextPost ? (
             <a href={getPostPath(nextPost.id)} class="post-nav-card post-nav-card-next">
-              <span class="post-nav-direction">NEXT_LOG &gt;</span>
+              <span class="post-nav-direction">
+                <span>NEXT_LOG</span>
+                <Icon name="arrow-right" size={13} />
+              </span>
               <span class="post-nav-title">{nextPost.data.title}</span>
             </a>
           ) : (
